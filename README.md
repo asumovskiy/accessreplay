@@ -1,44 +1,48 @@
 # AccessReplay
 
-[![Tests](https://github.com/asumovskiy/accessreplay/actions/workflows/tests.yml/badge.svg)](https://github.com/asumovskiy/accessreplay/actions/workflows/tests.yml)
+[Проверки на PostgreSQL](https://github.com/asumovskiy/accessreplay/actions/workflows/tests.yml) · [Примеры HTTP](docs/api.md) · [English](README.en.md)
 
-An engineer gets 45 minutes to deploy a billing service. A day later, an auditor asks who approved the deployment, whether access was still valid at 14:32, and how a proposed rule would have changed the result. AccessReplay answers all three questions from a PostgreSQL event journal.
+Инженеру разрешили выкладку платёжного сервиса на 45 минут. На следующий день аудитору нужно узнать, кто согласовал заявку, действовало ли право в 14:32 и изменился бы результат при новых правилах. AccessReplay восстанавливает эти решения по журналу событий в PostgreSQL.
 
-The Python service evaluates authorization decisions. It does not provision accounts or execute deployments. The browser demo uses a fictional studio, eight employees and six resources. The UI is in Russian; API names, command-line help and design notes are in English.
+Сервис оценивает права и записывает решения. Создание учётных записей и запуск выкладок остаются за внешними системами. В локальном примере работают восемь вымышленных сотрудников и шесть ресурсов.
 
-![Local dashboard showing temporary grants, hourly decisions, and the review queue](docs/dashboard.png)
+![Права с ограниченным сроком действия, статистика решений и очередь согласований](docs/dashboard.png)
 
-## Run the demo
+## Запустить локально
 
-Use Python 3.10+ and the PostgreSQL 16 or 17 server tools. From a checkout, activate a virtual environment and run as a regular user:
+Понадобятся Python 3.10+ и серверные утилиты PostgreSQL 16 или 17. Из активированного виртуального окружения в корне проекта, от обычного пользователя:
 
 ```sh
 python -m pip install -e .
 python tools/demo_database.py
 ```
 
-If the PostgreSQL tools are outside `PATH`, pass `--bin` with the directory containing `initdb` and `pg_ctl`. The launcher creates a local cluster under `build/demo-db`, generates its password, binds PostgreSQL to loopback and keeps the data between runs. Stop with Ctrl+C. You can also set `ACCESSREPLAY_DATABASE` to a dedicated PostgreSQL DSN and run `accessreplay serve --demo` directly. The demo applies migrations and seeds the reserved workspace `meridian_demo` once.
+Если `initdb` и `pg_ctl` отсутствуют в `PATH`, передайте `--bin` с путём к их каталогу. Скрипт создаст отдельный кластер в `build/demo-db`, сгенерирует пароль и ограничит доступ локальным компьютером. Данные сохраняются между запусками. Остановка — Ctrl+C.
 
-Open **[127.0.0.1:8770](http://127.0.0.1:8770/)** on the same computer. The demo lets anyone on that computer select a synthetic identity. Keep it off proxies, tunnels and shared hosts.
+При наличии отдельной базы задайте строку подключения `ACCESSREPLAY_DATABASE` и запустите `accessreplay serve --demo`. Миграции применятся автоматически, а пространство `meridian_demo` заполнится один раз.
 
-### A two-minute walkthrough
+Откройте **[127.0.0.1:8770](http://127.0.0.1:8770/)**. В демо любой локальный пользователь может выбрать учебную роль. Не публикуйте этот режим в интернете, через прокси или туннель.
 
-1. Open **Заявки** (requests). On a fresh database, Nina's deployment request `#190` has one of two approvals. The first reviewer cannot provide the second vote.
-2. Click the name in the top right, choose **Мира Белова** (security), open Nina's request and enter a reason of at least eight characters. Click **Подтвердить**. The 45-minute lease starts now.
-3. In **Проверка доступа**, select **Нина Ларина**, **Платёжный сервис** and **Развёртывание**. Compare the current result with the result one minute before the vote. Recording a current check adds a journal entry; explaining a past one is read-only.
-4. Open **Политики** and click **Пример ограничения**. **Сравнить права** evaluates all 120 subject/resource/action combinations. **Повторить журнал** evaluates the proposed policy against actual past checks. Neither button publishes it.
-5. In **Журнал аудита**, open an event to inspect its command, receipt and chain links. **Проверить целостность** reconstructs state from the beginning.
+## Согласовать доступ и проверить решение
 
-![A policy preview showing exactly which employees and operations change](docs/diff.png)
+1. В разделе **Заявки** на свежей базе найдите заявку Нины № 190. У неё одно согласование из двух. Повторный голос первого согласующего не засчитывается.
+2. В правом верхнем углу выберите **Мира Белова**, откройте заявку и укажите причину длиной от восьми символов. Нажмите **Подтвердить**. Начнётся 45-минутный период доступа.
+3. В **Проверке доступа** выберите **Нина Ларина → Платёжный сервис → Развёртывание**. Сравните текущее решение с результатом за минуту до согласования. Новая проверка попадает в журнал. Просмотр прошлого ничего не записывает.
+4. В разделе **Политики** выберите **Пример ограничения**. **Сравнить права** проверит 120 сочетаний сотрудника, ресурса и операции. **Повторить журнал** применит предложенные правила к реальным проверкам из демо. Оба режима оставляют действующую политику без изменений.
+5. В **Журнале аудита** откройте событие: видны команда, результат и ссылки цепочки. **Проверить целостность** повторно построит состояние с начала истории.
 
-## Two questions, two comparisons
+![Предварительная оценка влияния изменения политики](docs/diff.png)
 
-| Operation | Semantics |
+## Как устроены два сравнения
+
+| Вопрос | Что вычисляется |
 | --- | --- |
-| Current impact | Simulate publishing a changed policy now. This closes **all** pending tickets and live leases. Report changes in effects or approval conditions, including operations nobody has attempted. |
-| Historical replay | Reconstruct the state before each recorded check and substitute the candidate rules. Keep grants only when their approval conditions match. Count changed effects. Do not invent hypothetical approvals. |
+| Кто получит или потеряет доступ сейчас? | Модель публикации новой политики закрывает все ожидающие заявки и действующие временные права. Сравниваются решения и условия согласований, включая операции, которых ещё не было в журнале. |
+| Какие прошлые решения изменились бы? | Перед каждой исторической проверкой восстанавливается состояние на тот момент. Затем подставляются новые правила. Доступ сохраняется только при совпадающих условиях согласования. Несуществующие голоса не добавляются. |
 
-Totals cover the whole calculation. Responses sample at most 250 current changes or 100 historical ones and advertise truncation. The CLI can gate a policy change in CI. With `ACCESSREPLAY_DATABASE` set:
+Сводные числа охватывают весь расчёт. В ответе помещается до 250 изменений текущего состояния или до 100 исторических расхождений; при сокращении выставляется признак усечения.
+
+При настроенной `ACCESSREPLAY_DATABASE` можно проверять проект политики из консоли:
 
 ```sh
 accessreplay diff meridian_demo src/accessreplay/examples/read-only.json --fail-on-gain
@@ -46,11 +50,11 @@ accessreplay diff meridian_demo src/accessreplay/examples/read-only.json --histo
 accessreplay verify meridian_demo
 ```
 
-`--fail-on-gain` returns exit code 3 when a previously non-allowed operation becomes allowed. It does not block changes to approval conditions alone. Keep the `head` and `digest` from a trusted verification outside the database. A later `verify TENANT --anchor NUMBER:SHA256` checks the old link as well as the current state. This matters because a database owner can rewrite an entire unanchored journal.
+`--fail-on-gain` возвращает код 3, когда ранее недоступная операция становится разрешённой. Одно лишь изменение порядка согласования этот режим не блокирует. Сохраните `head` и `digest` доверенной проверки вне базы. Команда `verify TENANT --anchor NUMBER:SHA256` сверит и прежнюю контрольную точку, и текущее состояние. Администратор базы может переписать историю, если сравнивать её только с данными самой базы.
 
-## Authenticated API
+## API с проверкой личности
 
-`accessreplay serve` requires `ACCESSREPLAY_DATABASE`, `ACCESSREPLAY_ISSUER`, `ACCESSREPLAY_AUDIENCE` and `ACCESSREPLAY_PUBLIC_KEY` (path to a PEM RSA public key). It does not serve the demo UI. The configured issuer signs RS256 tokens containing `iss`, `aud`, `sub`, `tenant`, `iat` and `exp`. Maximum lifetime: one hour. Subjects must be local directory IDs. The service reads roles from the tenant directory. A client cannot choose its tenant or privileges in a command.
+Обычный `accessreplay serve` требует `ACCESSREPLAY_DATABASE`, `ACCESSREPLAY_ISSUER`, `ACCESSREPLAY_AUDIENCE` и `ACCESSREPLAY_PUBLIC_KEY` — путь к открытому ключу RSA в формате PEM. Интерфейс выбора ролей в этом режиме отключён. Доверенный издатель подписывает RS256-токены с `iss`, `aud`, `sub`, `tenant`, `iat` и `exp`. Срок жизни — до часа. Роли определяются по локальному справочнику, а область данных — по проверенному токену.
 
 ```sh
 accessreplay migrate
@@ -58,7 +62,7 @@ accessreplay init north src/accessreplay/examples/studio.json
 accessreplay serve
 ```
 
-The OpenAPI schema lives at `/openapi.json`. Send a bearer token for `north` and a fresh UUID `Idempotency-Key` with `POST /api/commands`. For example, as subject `nina`:
+Схема доступна по `/openapi.json`. Пример тела `POST /api/commands` для сотрудницы `nina`. Передайте Bearer-токен пространства `north` и новый UUID в заголовке `Idempotency-Key`:
 
 ```json
 {
@@ -66,13 +70,13 @@ The OpenAPI schema lives at `/openapi.json`. Send a bearer token for `north` and
   "resource": "billing",
   "action": "deploy",
   "minutes": 45,
-  "reason": "Release the approved billing fix"
+  "reason": "Выкладка согласованного исправления"
 }
 ```
 
-See the [HTTP contract](docs/api.md) for a complete request, review, evaluation and revocation sequence. [Design notes](docs/design.md) cover consistency, failure handling, threat assumptions and deployment with Compose.
+[Контракт API](docs/api.md) содержит последовательность запросов от создания заявки до отзыва прав. В [архитектурных заметках](docs/design.md) описаны согласованность данных, сбои и запуск через Compose. Оба документа на английском.
 
-## Tests
+## Проверки
 
 ```sh
 python -m pip install -e ".[dev,browser]"
@@ -83,6 +87,6 @@ python -m mypy
 python -m pytest -q
 ```
 
-Set `ACCESSREPLAY_TEST_DATABASE` to a disposable PostgreSQL DSN for integration tests. Each test creates and drops its own randomly named schema. Set `ACCESSREPLAY_BROWSER=chromium` or `chrome` for browser tests. Tests with missing prerequisites are skipped. CI runs both on Linux and checks the package on Windows.
+Для интеграционных тестов задайте `ACCESSREPLAY_TEST_DATABASE` с подключением к тестовой PostgreSQL. Каждый тест создаёт и удаляет свою схему со случайным именем. Для браузерных проверок используйте `ACCESSREPLAY_BROWSER=chromium` или `chrome`. Без соответствующих настроек эти группы пропускаются. CI запускает интеграционные и браузерные проверки на Linux и проверяет пакет на Windows.
 
-The dashboard uses locally hosted [Manrope fonts](src/accessreplay/web/fonts/OFL.txt) under the SIL Open Font License.
+Интерфейс использует локальные файлы [Manrope](src/accessreplay/web/fonts/OFL.txt) по лицензии SIL Open Font License.
