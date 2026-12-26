@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AccessReplay · Управление доступом</title>
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="#overview"
+        ><img src="/mark.svg" width="36" height="36" alt="" />AccessReplay</a
+      >
+      <div class="company">
+        <svg><use href="/icons.svg#folder" /></svg><span id="company">Meridian Studio</span>
+      </div>
+      <nav aria-label="Рабочая область">
+        <h3>Управление</h3>
+        <a href="#overview"
+          ><svg><use href="/icons.svg#grid" /></svg>Обзор</a
+        >
+        <a href="#requests"
+          ><svg><use href="/icons.svg#inbox" /></svg>Заявки <b id="pending"></b
+        ></a>
+        <a href="#people"
+          ><svg><use href="/icons.svg#users" /></svg>Сотрудники</a
+        >
+        <h3>Контроль</h3>
+        <a href="#replay"
+          ><svg><use href="/icons.svg#history" /></svg>Проверка доступа</a
+        >
+        <a href="#policies"
+          ><svg><use href="/icons.svg#branch" /></svg>Политики</a
+        >
+        <a href="#events"
+          ><svg><use href="/icons.svg#book" /></svg>Журнал аудита</a
+        >
+      </nav>
+      <div class="aside-bottom">
+        <div class="aside-guide">
+          <svg><use href="/icons.svg#switch" /></svg>
+          <strong>Демонстрация</strong>
+          <p>Смените участника, чтобы пройти весь путь от заявки до выдачи прав.</p>
+          <button type="button" class="link" id="guide">
+            Как проверить <svg><use href="/icons.svg#right" /></svg>
+          </button>
+        </div>
+        <div class="db-status" id="db-status">Подключение</div>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div class="align crumb">
+          <span>Рабочая область</span><svg><use href="/icons.svg#next" /></svg
+          ><strong id="page-name">Обзор</strong>
+        </div>
+        <div class="align">
+          <button
+            type="button"
+            class="icon-button"
+            id="refresh"
+            aria-label="Обновить данные"
+            title="Обновить данные"
+          >
+            <svg><use href="/icons.svg#refresh" /></svg>
+          </button>
+          <span class="divider"></span>
+          <button
+            type="button"
+            id="person"
+            class="align switch-person"
+            aria-label="Сменить участника"
+          ></button>
+        </div>
+      </header>
+      <div class="content">
+        <div id="problem" role="alert" hidden></div>
+        <div class="split heading">
+          <div>
+            <h1 id="title">Обзор доступа</h1>
+            <p id="subtitle"></p>
+          </div>
+          <button type="button" class="action" id="new">
+            <svg><use href="/icons.svg#plus" /></svg>Новая заявка
+          </button>
+        </div>
+        <section id="view" aria-label="Данные"></section>
+      </div>
+    </main>
+    <dialog id="dialog" aria-labelledby="dialog-title">
+      <div class="split dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button id="close" class="icon-button" aria-label="Закрыть" autofocus>
+          <svg><use href="/icons.svg#close" /></svg>
+        </button>
+      </div>
+      <div id="dialog-content"></div>
+      <div id="dialog-error" role="alert" hidden></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: accessreplay
+      POSTGRES_USER: accessreplay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random alphanumeric password}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accessreplay -d accessreplay"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  migrate:
+    build: .
+    command: ["migrate"]
+    environment: &database
+      ACCESSREPLAY_DATABASE: postgresql://accessreplay:${POSTGRES_PASSWORD}@db/accessreplay
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    build: .
+    command: ["serve", "--host", "0.0.0.0", "--external-worker"]
+    depends_on: &migrated
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      ACCESSREPLAY_ISSUER: ${ACCESSREPLAY_ISSUER:?Set token issuer}
+      ACCESSREPLAY_AUDIENCE: ${ACCESSREPLAY_AUDIENCE:?Set token audience}
+      ACCESSREPLAY_PUBLIC_KEY: /run/keys/issuer.pem
+    volumes:
+      - ${ACCESSREPLAY_PUBLIC_KEY:?Set public key path}:/run/keys/issuer.pem:ro
+    ports: ["127.0.0.1:8770:8770"]
+  worker:
+    build: .
+    command: ["worker"]
+    environment: *database
+    depends_on: *migrated
+volumes:
+  database:

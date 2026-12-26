@@ -1,0 +1,136 @@
+{
+  "name": "Meridian Studio",
+  "people": [
+    {
+      "id": "nina",
+      "name": "Нина Ларина",
+      "groups": ["platform"],
+      "clearance": 3,
+      "roles": ["auditor", "editor"]
+    },
+    {
+      "id": "timur",
+      "name": "Тимур Антонов",
+      "groups": ["platform"],
+      "clearance": 3,
+      "roles": ["reviewer", "auditor"]
+    },
+    {
+      "id": "mira",
+      "name": "Мира Белова",
+      "groups": ["security"],
+      "clearance": 3,
+      "roles": ["security", "auditor"]
+    },
+    { "id": "max", "name": "Максим Лин", "groups": ["data"], "clearance": 2, "roles": [] },
+    { "id": "ada", "name": "Ада Орлова", "groups": ["data", "contractor"], "clearance": 2, "roles": [] },
+    { "id": "leo", "name": "Леонид Ким", "groups": ["platform"], "clearance": 2, "roles": [] },
+    { "id": "vera", "name": "Вера Котова", "groups": ["data"], "clearance": 3, "roles": ["reviewer"] },
+    {
+      "id": "ian",
+      "name": "Ян Игнатов",
+      "groups": ["security"],
+      "clearance": 3,
+      "roles": ["security", "reviewer", "auditor"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "billing",
+      "name": "Платёжный сервис",
+      "environment": "prod",
+      "level": 3,
+      "actions": ["read", "deploy"]
+    },
+    {
+      "id": "orders",
+      "name": "Заказы",
+      "environment": "prod",
+      "level": 2,
+      "actions": ["read", "write", "export"]
+    },
+    {
+      "id": "warehouse",
+      "name": "Витрина данных",
+      "environment": "shared",
+      "level": 2,
+      "actions": ["read", "export"]
+    },
+    {
+      "id": "logs",
+      "name": "Журнал приложений",
+      "environment": "prod",
+      "level": 2,
+      "actions": ["read", "export"]
+    },
+    {
+      "id": "sandbox",
+      "name": "Тестовая среда",
+      "environment": "stage",
+      "level": 1,
+      "actions": ["read", "write", "deploy"]
+    },
+    {
+      "id": "catalog",
+      "name": "Каталог товаров",
+      "environment": "prod",
+      "level": 1,
+      "actions": ["read", "write", "deploy"]
+    }
+  ],
+  "policy": {
+    "rules": [
+      {
+        "id": "stage",
+        "environments": ["stage"],
+        "actions": ["read", "write", "deploy"],
+        "effect": "allow"
+      },
+      { "id": "shared_read", "environments": ["shared"], "actions": ["read"], "effect": "allow" },
+      {
+        "id": "prod_read",
+        "groups": ["platform", "security"],
+        "environments": ["prod"],
+        "actions": ["read"],
+        "effect": "allow"
+      },
+      {
+        "id": "read_orders",
+        "groups": ["data"],
+        "resources": ["orders", "catalog"],
+        "actions": ["read"],
+        "effect": "allow"
+      },
+      {
+        "id": "release",
+        "groups": ["platform"],
+        "environments": ["prod"],
+        "actions": ["deploy", "write"],
+        "effect": "approval",
+        "terms": { "max_minutes": 60, "security_review": true }
+      },
+      {
+        "id": "analysis",
+        "groups": ["data"],
+        "resources": ["orders", "warehouse"],
+        "actions": ["export"],
+        "effect": "approval",
+        "terms": { "max_minutes": 90 }
+      },
+      {
+        "id": "incident",
+        "groups": ["security", "platform"],
+        "resources": ["logs"],
+        "actions": ["export"],
+        "effect": "approval",
+        "terms": { "max_minutes": 45 }
+      },
+      {
+        "id": "contractor_limits",
+        "groups": ["contractor"],
+        "actions": ["export", "deploy"],
+        "effect": "deny"
+      }
+    ]
+  }
+}

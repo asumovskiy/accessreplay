@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "id": "catalog_read",
+      "resources": ["catalog"],
+      "actions": ["read"],
+      "effect": "allow"
+    },
+    {
+      "id": "stage_read",
+      "environments": ["stage"],
+      "actions": ["read"],
+      "effect": "allow"
+    }
+  ]
+}
