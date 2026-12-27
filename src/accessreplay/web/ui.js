@@ -134,7 +134,11 @@ export function facts(entries) {
 
 export function table(headers, rows, classes = []) {
   const tr = el('tr');
-  headers.forEach((value, i) => tr.append(el('th', classes[i], value)));
+  headers.forEach((value, i) => {
+    const heading = el('th', classes[i], value);
+    if (!value) heading.append(el('span', 'sr-only', 'Подробности'));
+    tr.append(heading);
+  });
   const body = el('tbody');
   for (const [cells, open] of rows) {
     const row = el('tr', open ? 'interactive' : '');

@@ -11,13 +11,10 @@
   <body>
     <aside>
       <a class="brand" href="#overview"
-        ><img src="/mark.svg" width="36" height="36" alt="" />AccessReplay</a
+        ><img src="/mark.svg" width="24" height="24" alt="" />AccessReplay</a
       >
-      <div class="company">
-        <svg><use href="/icons.svg#folder" /></svg><span id="company">Meridian Studio</span>
-      </div>
       <nav aria-label="Рабочая область">
-        <h3>Управление</h3>
+        <strong>Управление</strong>
         <a href="#overview"
           ><svg><use href="/icons.svg#grid" /></svg>Обзор</a
         >
@@ -27,7 +24,7 @@
         <a href="#people"
           ><svg><use href="/icons.svg#users" /></svg>Сотрудники</a
         >
-        <h3>Контроль</h3>
+        <strong>Контроль</strong>
         <a href="#replay"
           ><svg><use href="/icons.svg#history" /></svg>Проверка доступа</a
         >
@@ -39,21 +36,14 @@
         >
       </nav>
       <div class="aside-bottom">
-        <div class="aside-guide">
-          <svg><use href="/icons.svg#switch" /></svg>
-          <strong>Демонстрация</strong>
-          <p>Смените участника, чтобы пройти весь путь от заявки до выдачи прав.</p>
-          <button type="button" class="link" id="guide">
-            Как проверить <svg><use href="/icons.svg#right" /></svg>
-          </button>
-        </div>
+        <button type="button" class="link" id="guide">Как проверить демо</button>
         <div class="db-status" id="db-status">Подключение</div>
       </div>
     </aside>
     <main>
       <header>
         <div class="align crumb">
-          <span>Рабочая область</span><svg><use href="/icons.svg#next" /></svg
+          <span id="company"></span><svg><use href="/icons.svg#next" /></svg
           ><strong id="page-name">Обзор</strong>
         </div>
         <div class="align">

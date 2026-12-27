@@ -2,9 +2,9 @@
 
 [![Tests](https://github.com/asumovskiy/accessreplay/actions/workflows/tests.yml/badge.svg)](https://github.com/asumovskiy/accessreplay/actions/workflows/tests.yml)
 
-An engineer gets 45 minutes to deploy a billing service. A day later, an auditor asks who approved the deployment, whether access was still valid at 14:32, and how a proposed rule would have changed the result. AccessReplay answers all three questions from a PostgreSQL event journal.
+AccessReplay reconstructs temporary access at a specified point in time from a PostgreSQL event journal. In the [expiry test](tests/test_engine.py#L48-L57), the final approval at 12:03 starts a 45-minute grant. The deployment is allowed at 12:47:59.999999 UTC and requires approval again at 12:48:00. No background timer is involved.
 
-The Python service evaluates authorization decisions. It does not provision accounts or execute deployments. The browser demo uses a fictional studio, eight employees and six resources. The UI is in Russian; API names, command-line help and design notes are in English.
+The service also replays historical checks under a proposed policy. Provisioning and deployments remain with external systems. The Russian-language demo uses eight fictional employees and six resources. API names, command-line help and design notes are in English.
 
 ![Local dashboard showing temporary grants, hourly decisions, and the review queue](docs/dashboard.png)
 

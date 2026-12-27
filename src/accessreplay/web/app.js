@@ -30,10 +30,18 @@ import {
 } from './ui.js';
 
 const pages = {
-  overview: ['Обзор доступа', 'Заявки, временные права и решения за последние 24 часа', overview],
-  requests: ['Заявки', 'Откройте заявку, чтобы посмотреть согласования или отозвать права.', requests],
+  overview: ['Обзор доступа', '', overview],
+  requests: [
+    'Заявки',
+    'Откройте заявку, чтобы посмотреть согласования или отозвать права.',
+    requests,
+  ],
   people: ['Сотрудники', 'Группы, допуск и роли в рабочей области', people],
-  replay: ['Проверка доступа', 'Узнайте, что разрешено сейчас или было разрешено в прошлом.', replay],
+  replay: [
+    'Проверка доступа',
+    'Узнайте, что разрешено сейчас или было разрешено в прошлом.',
+    replay,
+  ],
   policies: ['Политики', 'Сравните новую политику с действующей до публикации.', policies],
   events: ['Журнал аудита', 'События рабочей области в обратном порядке', events],
 };
@@ -47,7 +55,6 @@ const kinds = {
   suspend: 'Статус сотрудника',
   check: 'Проверка',
 };
-const hues = ['amber', 'blue', 'mint', 'rose'];
 const label = (p) => p.roles.map((r) => roles[r]).join(' · ') || 'Сотрудник';
 const count = (status) => ws.tickets.filter((t) => t.status === status).length;
 const person = (id) => ws.directory.find((p) => p.id === id) || { id, name: id, roles: [] };
@@ -58,15 +65,8 @@ let generation = 0;
 let tab = 'all';
 
 function profile(p, sub = label(p)) {
-  const hue = hues[Array.from(p.id).reduce((s, c) => s + c.charCodeAt(0), 0) % 4];
-  const initials = p.name
-    .split(' ')
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join('');
   return div(
     'row-user',
-    el('span', `avatar ${hue}`, initials),
     div('profile', el('strong', '', p.name), sub ? el('small', '', sub) : null),
   );
 }
@@ -168,19 +168,13 @@ async function load() {
   }
 }
 
-function metric(name, value, detail, hue, symbol, page, filter = 'all') {
-  const node = el(
-    'a',
-    `box metric ${hue}`,
-    div('metric-top', name, icon(symbol)),
-    el('b', '', value),
-    el('small', '', ...detail),
-  );
-  node.href = '#' + page;
-  node.onclick = () => {
+function requestLink(label, filter) {
+  const link = el('a', 'link', label);
+  link.href = '#requests';
+  link.onclick = () => {
     tab = filter;
   };
-  return node;
+  return link;
 }
 
 async function overview() {
@@ -190,56 +184,25 @@ async function overview() {
       div('callout', 'У вас нет роли аудитора. В обзоре видны только доступные вам заявки.'),
       requests(),
     );
-  const { chart, total, denied } = activity(await api('activity'), ws.at);
+  const chart = activity(await api('activity'), ws.at);
   const waiting = ws.tickets.filter((t) => t.status === 'pending');
   const dual = waiting.filter((t) => t.lanes.length === 2).length;
-  const metrics = div(
-    'cards',
-    metric(
-      'Ожидают решения',
-      waiting.length,
-      [el('em', '', dual), ' с двойной проверкой'],
-      'amber',
-      'inbox',
-      'requests',
-      'pending',
-    ),
-    metric(
-      'Временные права',
-      count('active'),
-      ['Действуют сейчас'],
-      'mint',
-      'key',
-      'requests',
-      'active',
-    ),
-    metric(
-      'Сотрудники',
-      ws.directory.length,
-      [el('em', '', ws.resources.length), ' ресурсов в области'],
-      'blue',
-      'users',
-      'people',
-    ),
-    metric(
-      'Проверки доступа',
-      total,
-      ['Отказано: ', el('em', '', denied), ' за 24 часа'],
-      'rose',
-      'pulse',
-      'events',
-    ),
+  const links = div(
+    'quick-links',
+    requestLink(`На проверке · ${waiting.length}`, 'pending'),
+    requestLink(`Действуют · ${count('active')}`, 'active'),
+    requestLink('Все заявки', 'all'),
   );
-  const more = el('a', 'link', 'Все заявки', icon('right'));
-  more.href = '#requests';
-  more.onclick = () => {
-    tab = 'all';
-  };
+  const pending = links.firstElementChild;
+  pending.title = `С двойной проверкой: ${dual}`;
   return div(
-    '',
-    metrics,
+    'overview',
+    div(
+      'box',
+      div('box-head split', title('Последние заявки'), links),
+      tickets(ws.tickets.slice(0, 5)),
+    ),
     div('panels', chart, distribution(ws)),
-    div('box', div('box-head split', title('Последние заявки'), more), tickets(ws.tickets.slice(0, 5))),
   );
 }
 
@@ -261,22 +224,22 @@ function tickets(items) {
       () => ticket(t),
     ];
   });
-  return table(['№', 'Сотрудник', 'Ресурс', 'Действие', 'Срок', 'Подтверждения', 'Статус', ''], rows, [
-    'minor',
-    '',
-    '',
-    'optional',
-    'minor',
-    'minor',
-    '',
-    'optional',
-  ]);
+  return table(
+    ['№', 'Сотрудник', 'Ресурс', 'Действие', 'Срок', 'Подтверждения', 'Статус', ''],
+    rows,
+    ['minor', '', '', 'optional', 'minor', 'minor', '', 'optional'],
+  );
 }
 
 function requests() {
   const box = div('box');
   function update() {
-    const filters = { all: 'Все', pending: 'На проверке', active: 'Действующие', closed: 'Закрытые' };
+    const filters = {
+      all: 'Все',
+      pending: 'На проверке',
+      active: 'Действующие',
+      closed: 'Закрытые',
+    };
     const selectTab = Object.entries(filters).map(([key, name]) => {
       const item = button(
         name,
@@ -339,7 +302,9 @@ function ticket(t) {
       ),
     );
   }
-  const available = t.lanes.filter((lane) => can(lane) && !t.approvals.some((a) => a.lane === lane));
+  const available = t.lanes.filter(
+    (lane) => can(lane) && !t.approvals.some((a) => a.lane === lane),
+  );
   const review =
     t.status === 'pending' &&
     !own &&
@@ -384,7 +349,9 @@ function targets(initial) {
   );
   const action = select([]);
   function update() {
-    action.replaceChildren(...resource(resources.value).actions.map((a) => new Option(actions[a], a)));
+    action.replaceChildren(
+      ...resource(resources.value).actions.map((a) => new Option(actions[a], a)),
+    );
   }
   update();
   if (initial?.action) action.value = initial.action;
@@ -635,7 +602,10 @@ async function events() {
       const report = await api('integrity');
       dialog(
         'Журнал проверен',
-        div('callout', `Восстановлено событий: ${report.head}. Состояние и контрольные точки совпали.`),
+        div(
+          'callout',
+          `Восстановлено событий: ${report.head}. Состояние и контрольные точки совпали.`,
+        ),
         text('SHA-256 последнего события'),
         el('pre', '', report.digest),
       );

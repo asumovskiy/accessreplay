@@ -48,7 +48,13 @@ export function activity(stats, at) {
     const group = svgNode('g');
     const x = 34 + i * 22.9;
     const time = String(p.hour.getHours()).padStart(2, '0') + ':00';
-    if (i % 4 === 0 || i === 23) graph.append(caption(x + 7, 174, time, { 'text-anchor': 'middle' }));
+    if (i % 4 === 0 || i === 23)
+      graph.append(
+        caption(x + 7, 174, time, {
+          'text-anchor': i === 23 ? 'end' : 'middle',
+          class: i % 8 && i !== 23 ? 'minor-tick' : '',
+        }),
+      );
     let y = 150;
     for (const [effect, color] of Object.entries(colors)) {
       const height = (136 * p[effect]) / top;
@@ -60,7 +66,6 @@ export function activity(stats, at) {
           y,
           width: 14,
           height: Math.max(0.5, height - 1.25),
-          rx: 2.5,
           class: color,
         }),
       );
@@ -75,17 +80,20 @@ export function activity(stats, at) {
     };
     graph.append(group);
   });
+  const audit = el('a', 'link', 'Журнал аудита', icon('right'));
+  audit.href = '#events';
   const chart = div(
     'box chart',
-    div('box-head split', title('Проверки доступа'), chip('24 часа')),
+    div('box-head split', title('Проверки за 24 часа'), audit),
     div(
       'chart-label',
+      el('b', '', `Всего ${total}`),
       ...counts.map(([k, n]) => div(`legend ${colors[k]}`, el('span'), effects[k], el('b', '', n))),
     ),
     area,
   );
   if (stats.pending) chart.append(textPending(stats.pending));
-  return { chart, total, denied: counts[2][1] };
+  return chart;
 }
 
 function textPending(n) {
@@ -94,38 +102,22 @@ function textPending(n) {
 
 export function distribution(ws) {
   const rules = ws.policy.rules;
-  const chart = svgNode('svg', { class: 'ring', viewBox: '0 0 160 160', 'aria-hidden': 'true' });
-  const list = el('ul');
-  let offset = 0;
-  const radius = 64;
-  const length = 2 * Math.PI * radius;
-  chart.append(svgNode('circle', { cx: 80, cy: 80, r: radius, stroke: '#2a3444' }));
+  const list = el('dl', 'distribution');
   const names = { allow: 'Разрешение', approval: 'Согласование', deny: 'Запрет' };
-  for (const [effect, color] of Object.entries(colors)) {
+  for (const [effect, name] of Object.entries(names)) {
     const count = rules.filter((r) => r.effect === effect).length;
-    list.append(el('li', `legend ${color}`, el('span'), names[effect], el('b', '', count)));
-    if (!count) continue;
-    const arc = (length * count) / rules.length;
-    chart.append(
-      svgNode('circle', {
-        class: color,
-        cx: 80,
-        cy: 80,
-        r: radius,
-        stroke: 'var(--tone)',
-        'stroke-dasharray': `${Math.max(0.1, arc - 4)} ${length - Math.max(0.1, arc - 4)}`,
-        'stroke-dashoffset': -offset,
-      }),
-    );
-    offset += arc;
+    list.append(el('dt', '', name), el('dd', '', count));
   }
-  chart.append(caption(80, 80, rules.length), caption(80, 102, 'правил', { class: 'caption' }));
-  const link = el('a', 'aside-link split', 'Проверить изменения', icon('right'));
-  link.href = '#policies';
+  list.append(el('dt', '', 'Всего правил'), el('dd', '', rules.length));
+  const policy = el('a', 'link', 'Сравнить права', icon('right'));
+  policy.href = '#policies';
+  const people = el('a', 'link', `Сотрудники · ${ws.directory.length}`);
+  people.href = '#people';
   return div(
     'box summary-box',
     div('box-head split', title('Политика'), chip(`Версия ${ws.revision}`)),
-    div('distribution', chart, list),
-    link,
+    list,
+    div('aside-link split', policy, people),
+    el('p', 'resource-count', `Ресурсов в области: ${ws.resources.length}`),
   );
 }

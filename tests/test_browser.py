@@ -52,7 +52,7 @@ def page(dsn, store, browser):
         try:
             assert started.wait(10)
             tab.goto(origin)
-            tab.locator(".metric").first.wait_for()
+            tab.locator(".overview .quick-links").wait_for()
             yield tab
             assert not errors
         finally:
@@ -80,6 +80,21 @@ def confirm(page, button):
     page.get_by_role("button", name=button, exact=True).click()
     page.locator("dialog").wait_for(state="hidden")
     page.locator("#view:not([aria-busy])").wait_for()
+
+
+def test_overview_links_open_the_right_request_queue(page):
+    page.locator(".quick-links a").first.click()
+    page.locator('.tabbar [aria-pressed="true"]').filter(has_text="На проверке").wait_for()
+    assert page.locator("tbody tr").count() == 3
+    navigate(page, "overview")
+    page.locator(".quick-links a").nth(1).click()
+    page.locator('.tabbar [aria-pressed="true"]').filter(has_text="Действующие").wait_for()
+    assert page.locator("tbody tr").count() == 1
+    navigate(page, "overview")
+    page.set_viewport_size({"width": 320, "height": 720})
+    assert page.locator("nav").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.locator(".summary-box a").first.click()
+    page.get_by_role("button", name="Пример ограничения").wait_for()
 
 
 def test_review_grant_and_revoke_then_audit(page):
